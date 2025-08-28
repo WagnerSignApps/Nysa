@@ -5,7 +5,6 @@ import Webcam from 'react-webcam';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Camera, RefreshCw, Upload, Loader2 } from 'lucide-react';
 import { analyzeFoodImage } from '@/services/openrouter';
 import { showSuccess, showError, showLoading } from '@/utils/toast';
@@ -57,7 +56,6 @@ const FoodScanner: React.FC<FoodScannerProps> = ({ onFoodDetected }) => {
       showError('Failed to analyze food. Please try again.');
     } finally {
       setIsAnalyzing(false);
-      showLoading('').dismiss();
     }
   };
 
