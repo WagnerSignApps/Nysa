@@ -7,6 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Trash2, Calendar } from 'lucide-react';
 import { NutritionData } from '@/types/nutrition';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface DailyLogProps {
   entries: NutritionData[];
@@ -14,6 +15,9 @@ interface DailyLogProps {
 }
 
 const DailyLog: React.FC<DailyLogProps> = ({ entries, onDeleteEntry }) => {
+  const { userProfile } = useAuth();
+  const prefs = userProfile?.preferences;
+  const shouldShowCalories = !!(prefs?.showCalories && !prefs?.edRecovery && prefs?.trackingMode !== 'macros_only');
   const totals = entries.reduce(
     (acc, entry) => ({
       calories: acc.calories + entry.calories,
@@ -43,7 +47,9 @@ const DailyLog: React.FC<DailyLogProps> = ({ entries, onDeleteEntry }) => {
           <div className="mb-4 p-4 bg-blue-50 rounded-lg">
             <h3 className="font-semibold mb-2">Daily Summary</h3>
             <div className="grid grid-cols-2 gap-2 text-sm">
-              <div>Calories: <span className="font-bold">{totals.calories.toFixed(0)}</span></div>
+              {shouldShowCalories && (
+                <div>Calories: <span className="font-bold">{totals.calories.toFixed(0)}</span></div>
+              )}
               <div>Protein: <span className="font-bold">{totals.protein.toFixed(1)}g</span></div>
               <div>Carbs: <span className="font-bold">{totals.carbs.toFixed(1)}g</span></div>
               <div>Fat: <span className="font-bold">{totals.fat.toFixed(1)}g</span></div>
@@ -72,7 +78,9 @@ const DailyLog: React.FC<DailyLogProps> = ({ entries, onDeleteEntry }) => {
                       </div>
                       
                       <div className="flex flex-wrap gap-2">
-                        <Badge variant="outline">{entry.calories} cal</Badge>
+                        {shouldShowCalories && (
+                          <Badge variant="outline">{entry.calories} cal</Badge>
+                        )}
                         <Badge variant="outline">P: {entry.protein}g</Badge>
                         <Badge variant="outline">C: {entry.carbs}g</Badge>
                         <Badge variant="outline">F: {entry.fat}g</Badge>

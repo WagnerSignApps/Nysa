@@ -8,12 +8,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Lightbulb, TrendingUp, AlertCircle } from 'lucide-react';
 import { NutritionData } from '@/types/nutrition';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface AnalyticsProps {
   entries: NutritionData[];
+  variant?: 'card' | 'inline';
 }
 
-const Analytics: React.FC<AnalyticsProps> = ({ entries }) => {
+const Analytics: React.FC<AnalyticsProps> = ({ entries, variant = 'card' }) => {
+  const { userProfile } = useAuth();
+  const prefs = userProfile?.preferences;
+  const shouldShowCalories = !!(prefs?.showCalories && !prefs?.edRecovery && prefs?.trackingMode !== 'macros_only');
   const [recommendations, setRecommendations] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -44,17 +49,23 @@ const Analytics: React.FC<AnalyticsProps> = ({ entries }) => {
       return recs;
     }
 
-    // Calorie recommendations
-    if (totals.calories < 1500) {
-      recs.push('Consider increasing your calorie intake to meet daily requirements');
-    } else if (totals.calories > 2500) {
-      recs.push('You might want to reduce portion sizes or choose lower-calorie options');
+    // Calorie guidance (skipped in macros-only or ED recovery)
+    if (shouldShowCalories) {
+      if (totals.calories < 1500) {
+        recs.push('Consider increasing your intake to meet daily energy needs');
+      } else if (totals.calories > 2500) {
+        recs.push('You might choose lighter portions or more fiber-dense foods');
+      }
     }
 
     // Macronutrient balance
-    const proteinRatio = (totals.protein * 4) / totals.calories;
-    const carbRatio = (totals.carbs * 4) / totals.calories;
-    const fatRatio = (totals.fat * 9) / totals.calories;
+    const energyFromProtein = totals.protein * 4;
+    const energyFromCarb = totals.carbs * 4;
+    const energyFromFat = totals.fat * 9;
+    const energyTotal = Math.max(energyFromProtein + energyFromCarb + energyFromFat, 1);
+    const proteinRatio = energyFromProtein / energyTotal;
+    const carbRatio = energyFromCarb / energyTotal;
+    const fatRatio = energyFromFat / energyTotal;
 
     if (proteinRatio < 0.15) {
       recs.push('Add more protein-rich foods like lean meats, eggs, or legumes');
@@ -83,17 +94,51 @@ const Analytics: React.FC<AnalyticsProps> = ({ entries }) => {
     setRecommendations(generateRecommendations());
   }, [entries]);
 
+  if (variant === 'inline') {
+    return (
+      <div className="w-full">
+        {entries.length > 0 ? (
+          <div>
+            <div className="mt-2">
+              <ResponsiveContainer width="100%" height={220}>
+                <PieChart>
+                  <Pie
+                    data={macroData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {macroData.map((entry, index) => (
+                      <Cell key={`cell-inline-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        ) : (
+          <div className="text-sm text-gray-500">No entries yet.</div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <Card className="w-full shadow-lg">
       <CardHeader>
-        <CardTitle className="text-xl">Analytics & Insights</CardTitle>
-        <p className="text-sm text-gray-600">Track your nutrition trends</p>
+        <CardTitle className="text-xl">Analytics</CardTitle>
+        <p className="text-sm text-gray-600">Nutrition breakdown</p>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="overview" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="recommendations">AI Recommendations</TabsTrigger>
+            <TabsTrigger value="recommendations">Nysa Guidance</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
@@ -125,17 +170,19 @@ const Analytics: React.FC<AnalyticsProps> = ({ entries }) => {
                 <div>
                   <h3 className="text-lg font-semibold mb-4">Daily Totals</h3>
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="p-4 bg-purple-50 rounded-lg">
-                      <div className="text-2xl font-bold text-purple-600">{totals.calories}</div>
-                      <div className="text-sm text-purple-800">Calories</div>
-                    </div>
+                    {shouldShowCalories && (
+                      <div className="p-4 bg-purple-50 rounded-lg">
+                        <div className="text-2xl font-bold text-purple-600">{totals.calories}</div>
+                        <div className="text-sm text-purple-800">Calories</div>
+                      </div>
+                    )}
                     <div className="p-4 bg-blue-50 rounded-lg">
                       <div className="text-2xl font-bold text-blue-600">{totals.protein.toFixed(1)}g</div>
                       <div className="text-sm text-blue-800">Protein</div>
                     </div>
-                    <div className="p-4 bg-green-50 rounded-lg">
-                      <div className="text-2xl font-bold text-green-600">{totals.carbs.toFixed(1)}g</div>
-                      <div className="text-sm text-green-800">Carbs</div>
+                    <div className="p-4 bg-purple-50 rounded-lg">
+                      <div className="text-2xl font-bold text-purple-600">{totals.carbs.toFixed(1)}g</div>
+                      <div className="text-sm text-purple-800">Carbs</div>
                     </div>
                     <div className="p-4 bg-yellow-50 rounded-lg">
                       <div className="text-2xl font-bold text-yellow-600">{totals.fat.toFixed(1)}g</div>

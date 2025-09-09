@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Camera, RefreshCw, Upload, Loader2 } from 'lucide-react';
 import { analyzeFoodImage } from '@/services/openrouter';
+import { useAuth } from '@/contexts/AuthContext';
 import { showSuccess, showError, showLoading } from '@/utils/toast';
 
 interface FoodScannerProps {
@@ -14,6 +15,9 @@ interface FoodScannerProps {
 }
 
 const FoodScanner: React.FC<FoodScannerProps> = ({ onFoodDetected }) => {
+  const { userProfile } = useAuth();
+  const prefs = userProfile?.preferences;
+  const shouldShowCalories = !!(prefs?.showCalories && !prefs?.edRecovery && prefs?.trackingMode !== 'macros_only');
   const webcamRef = useRef<Webcam>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -147,10 +151,12 @@ const FoodScanner: React.FC<FoodScannerProps> = ({ onFoodDetected }) => {
                 <h3 className="text-lg font-semibold">{analysisResult.foodName}</h3>
                 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  <Badge variant="outline" className="justify-center py-2">
-                    <span className="font-bold">{analysisResult.calories}</span>
-                    <span className="text-xs ml-1">cal</span>
-                  </Badge>
+                  {shouldShowCalories && (
+                    <Badge variant="outline" className="justify-center py-2">
+                      <span className="font-bold">{analysisResult.calories}</span>
+                      <span className="text-xs ml-1">cal</span>
+                    </Badge>
+                  )}
                   <Badge variant="outline" className="justify-center py-2">
                     <span className="font-bold">{analysisResult.protein}</span>
                     <span className="text-xs ml-1">g protein</span>
